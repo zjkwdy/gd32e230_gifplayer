@@ -1,0 +1,7 @@
+CompileFlags:
+  Add:
+    - -isystemD:\Keil_v5\ARM\ARMC_622/include
+    - -isystemD:\Keil_v5\ARM\ARMC_622/include/libcxx
+  Remove: []
+  CompilationDatabase: ./build/GD32E23x
+  Compiler: D:\Keil_v5\ARM\ARMC_622\bin\armclang.exe

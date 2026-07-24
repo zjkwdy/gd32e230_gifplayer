@@ -1,0 +1,3 @@
+[submodule "ImgGenerator/libgifdec"]
+	path = ImgGenerator/libgifdec
+	url = https://github.com/lecram/gifdec

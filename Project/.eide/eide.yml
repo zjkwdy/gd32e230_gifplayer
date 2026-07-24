@@ -1,0 +1,286 @@
+version: "4.1"
+name: Project
+type: ARM
+deviceName: GD32E230C8
+packDir: .pack/GigaDevice/GD32E23x_DFP.1.0.2
+srcDirs: []
+virtualFolder:
+  name: <virtual_root>
+  files: []
+  folders:
+    - name: CMSIS
+      files:
+        - path: CMSIS/GD/GD32E23x/Source/ARM/startup_gd32e23x.s
+        - path: CMSIS/GD/GD32E23x/Source/system_gd32e23x.c
+      folders: []
+    - name: Lib
+      files:
+        - path: Lib/src/gd32e23x_adc.c
+        - path: Lib/src/gd32e23x_cmp.c
+        - path: Lib/src/gd32e23x_crc.c
+        - path: Lib/src/gd32e23x_dbg.c
+        - path: Lib/src/gd32e23x_dma.c
+        - path: Lib/src/gd32e23x_exti.c
+        - path: Lib/src/gd32e23x_fmc.c
+        - path: Lib/src/gd32e23x_fwdgt.c
+        - path: Lib/src/gd32e23x_gpio.c
+        - path: Lib/src/gd32e23x_i2c.c
+        - path: Lib/src/gd32e23x_misc.c
+        - path: Lib/src/gd32e23x_pmu.c
+        - path: Lib/src/gd32e23x_rcu.c
+        - path: Lib/src/gd32e23x_rtc.c
+        - path: Lib/src/gd32e23x_spi.c
+        - path: Lib/src/gd32e23x_syscfg.c
+        - path: Lib/src/gd32e23x_timer.c
+        - path: Lib/src/gd32e23x_usart.c
+        - path: Lib/src/gd32e23x_wwdgt.c
+      folders: []
+    - name: Basic
+      files:
+        - path: Basic/SysTick/systick.c
+        - path: Basic/RCU/RCU.c
+        - path: Basic/Hardware_SPI/Hardware_SPI.c
+        - path: Basic/Software_IIC/Software_IIC.C
+        - path: Basic/HW_I2C_Slave/HW_I2C_Slave.c
+      folders: []
+    - name: Hardware
+      files:
+        - path: Hardware/TFT_LCD/TFT_LCD.c
+        - path: Hardware/NorFlash_25Q/NorFlash_25Q.c
+        - path: Hardware/Backlight/Backlight.c
+      folders: []
+    - name: User
+      files:
+        - path: User/main/main.c
+        - path: User/main/gif_player.c
+      folders: []
+    - name: ::CMSIS
+      files: []
+      folders: []
+dependenceList: []
+outDir: build
+miscInfo:
+  uid: 16c3c0a815938672ce565d461a7881f0
+targets:
+  GD32E23x:
+    cppPreprocessAttrs:
+      defineList:
+        - GD32E230
+        - USE_STDPERIPH_DRIVER
+        - GD32E23x
+      incList:
+        - .
+        - CMSIS
+        - CMSIS/GD/GD32E23x/Include
+        - Lib/inc
+        - Basic/SysTick
+        - User/main
+        - Basic/RCU
+        - Hardware/TFT_LCD
+        - Hardware/Backlight
+        - Basic/Hardware_SPI
+        - Basic/Software_IIC
+        - Hardware/NorFlash_25Q
+        - Hardware/TMP112
+        - .cmsis/include
+        - RTE/_GD32E23x
+        - ../../../../../../Keil_v5/ARM/PACK/GigaDevice/GD32E23x_DFP/1.0.2/Device/Include
+        - ../../../../../../Keil_v5/ARM/PACK/ARM/CMSIS/5.2.0/CMSIS/Include
+        - Basic/HW_I2C_Slave
+      libList: []
+    excludeList:
+      - <virtual_root>/User/animation_demo.c
+      - <virtual_root>/Hardware/TMP112.c
+    settings:
+      debugger: cortex-debug
+    toolchain: AC6
+    toolchainConfigMap:
+      AC5:
+        archExtensions: ""
+        cpuType: Cortex-M3
+        floatingPointHardware: none
+        options:
+          version: 4
+          afterBuildTasks: []
+          asm-compiler: {}
+          beforeBuildTasks: []
+          c/cpp-compiler:
+            CXX_FLAGS: --diag_suppress=1 --diag_suppress=1295
+            C_FLAGS: --diag_suppress=1 --diag_suppress=1295
+            c99-mode: true
+            one-elf-section-per-function: true
+            optimization: level-0
+          global:
+            output-debug-info: enable
+            use-microLIB: false
+          linker:
+            $outputTaskExcludes:
+              - .bin
+            output-format: elf
+        scatterFilePath: <YOUR_SCATTER_FILE>.sct
+        storageLayout:
+          RAM:
+            - id: 1
+              isChecked: true
+              mem:
+                size: "0x5000"
+                startAddr: "0x20000000"
+              noInit: false
+              tag: IRAM
+          ROM:
+            - id: 1
+              isChecked: true
+              isStartup: true
+              mem:
+                size: "0x10000"
+                startAddr: "0x08000000"
+              tag: IROM
+        useCustomScatterFile: false
+      AC6:
+        archExtensions: ""
+        cpuType: Cortex-M23
+        floatingPointHardware: none
+        options:
+          version: 3
+          afterBuildTasks:
+            - name: "[Copy linker output for Keil User Commands]"
+              abortAfterFailed: true
+              command: mkdir ${KEIL_OUTPUT_DIR} & copy "${OutDir}\${ProjectName}.axf" "${KEIL_OUTPUT_DIR}\${ProjectName}.axf"
+              disable: true
+            - name: C:\Users\admin\AppData\Local\Keil_v5\ARM\ARMCLANG\bin\fromelf.exe --bin -o ..\Project.bin .\Output\Project.axf
+              abortAfterFailed: true
+              command: C:\Users\admin\AppData\Local\Keil_v5\ARM\ARMCLANG\bin\fromelf.exe --bin -o ..\Project.bin .\Output\Project.axf
+              disable: true
+            - name: .\Keil5_disp_size_bar_v0.3.exe
+              abortAfterFailed: true
+              command: .\Keil5_disp_size_bar_v0.3.exe
+              disable: true
+          asm-compiler:
+            $use: asm-auto
+          beforeBuildTasks: []
+          c/cpp-compiler:
+            language-c: gnu17
+            language-cpp: gnu++17
+            link-time-optimization: true
+            misc-controls: -Omax
+            optimization: level-max
+            short-enums#wchar: true
+            warnings: no-warnings
+          global:
+            output-debug-info: enable
+            use-microLIB: true
+          linker:
+            $outputTaskExcludes:
+              - .bin
+            misc-controls: --diag_suppress=L6329
+            output-format: elf
+            ro-base: "0x08000000"
+            rw-base: "0x20000000"
+        scatterFilePath: output/Project.sct
+        storageLayout:
+          RAM:
+            - id: 1
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 3
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 1
+              isChecked: true
+              mem:
+                size: "0x2000"
+                startAddr: "0x20000000"
+              noInit: false
+              tag: IRAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: IRAM
+          ROM:
+            - id: 1
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 3
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 1
+              isChecked: true
+              isStartup: true
+              mem:
+                size: "0x10000"
+                startAddr: "0x8000000"
+              tag: IROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: IROM
+        useCustomScatterFile: false
+    uploadConfigMap:
+      JLink:
+        baseAddr: ""
+        bin: ""
+        cpuInfo:
+          cpuName: "null"
+          vendor: "null"
+        otherCmds: ""
+        proType: 1
+        speed: 8000
+      OpenOCD:
+        baseAddr: "0x08000000"
+        bin: ${ExecutableName}.axf
+        interface: stlink-v2
+        target: gd32e23x
+      STLink:
+        address: "0x8000000"
+        bin: ${ExecutableName}.axf
+        elFile: None
+        optionBytes: .eide/gd32e23x.st.option.bytes.ini
+        otherCmds: ""
+        proType: SWD
+        resetMode: default
+        runAfterProgram: false
+        speed: 4000
+      pyOCD:
+        baseAddr: "0x08000000"
+        bin: ${ExecutableName}.axf
+        config: .eide/gd32e23x.pyocd.yaml
+        otherCmds: ""
+        speed: 4M
+        targetName: cortex_m
+    uploader: OpenOCD

@@ -1,10 +1,8 @@
 # dot files
-/.vscode/launch.json
+/.vscode
 /.settings
 /.eide/log
 /.eide.usr.ctx.json
-/.cmsis
-/.pack
 
 # project out
 /build
