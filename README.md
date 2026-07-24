@@ -1,5 +1,7 @@
 # 基于老王电子gd32e230带屏小板的动图播放器
 
+测试视频：[BV14EKB6KE54](https://www.bilibili.com/video/BV14EKB6KE54)
+
 ## 鸣谢：
 [BA4IHS/GD32E230-LaoWang](https://github.com/BA4IHS/GD32E230-LaoWang)
 
