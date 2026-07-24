@@ -1,164 +1,113 @@
-#include "main.h"
-#include <stdio.h>
-#include <math.h>
+#include <gd32e23x.h>
+#include "RCU.h"
+#include "systick.h"
+#include "Hardware_SPI.h"
+#include "TFT_LCD.h"
+#include "Backlight.h"
+#include "NorFlash_25Q.h"
+#include "gif_player.h"
+#include "HW_I2C_Slave.h"
+#include "string_table.h"
 
-uint8_t TEST_Data[20] = {0xA1,0xA2,0xA3,0xA4,0xA5,0xA6,0xA7,0xA8,0xA9,0xAA,0xB1,0xB2,0xB3,0xB4,0xB5,0xB6,0xB7,0xB8,0xB9,0xBA};
-uint8_t TEST_Data1[1024];
-uint8_t TEST_Data2=0x66;
-/*
-* app1 全屏动画演示
-* app2 I2C设备扫描
-*
-*/
-int app_int = 1;   //APP
+typedef enum {
+	STATE_RUNNING = 0,
+	STATE_PAUSED  = 1,
+	STATE_FLASHING= 2,
+	STATE_NOTIFY_REQUESTED = 3,
+} PState;
 
-/* 已知I2C设备名称查找 */
-static const char* I2C_Get_Device_Name(uint8_t addr)
-{
-	switch(addr)
-	{
-		case 0x08: return "PCA9536";
-		case 0x10: return "VEML6040";
-		case 0x18: return "MCP9808";
-		case 0x1D: return "ADXL345";
-		case 0x20: return "PCA9555";
-		case 0x29: return "VL53L0X";
-		case 0x30: return "SW3518";
-		case 0x38: return "AHT20";
-		case 0x3C: return "SSD1306";
-		case 0x40: return "INA219";
-		case 0x44: return "SHT3x";
-		case 0x48: return "TMP112";
-		case 0x50: return "AT24Cxx";
-		case 0x51: return "RV3028";
-		case 0x57: return "AT24Cxx";
-		case 0x5A: return "MLX90614";
-		case 0x60: return "Si7021";
-		case 0x68: return "DS1307/MPU6050";
-		case 0x69: return "MPU6050";
-		case 0x76: return "BMP280";
-		case 0x77: return "BME280/BMP180";
-		default:   return "";
-	}
+static PState state = STATE_RUNNING;
+static uint8_t screen_dirty;
+static volatile uint8_t notify_pending;		/* 待刷通知的string_table索引, 0xFF=无 */
+
+// 在下一帧预约一个屏显通知
+void request_notify(uint8_t idx) {
+	screen_dirty=1;
+	notify_pending = idx;
+	state = STATE_NOTIFY_REQUESTED;
 }
 
-/*i2c扫描程序*/
-void I2C_Scan_Display(void)
-{
-	char buf[32];
-	uint8_t i, row;
-	uint16_t addr_color;
-	static uint8_t last_count = 0xFF;
-	static uint8_t last_addr[10];
-
-	/* 执行扫描 */
-	Software_IIC_SCAN();
-
-	/* 对比上次结果，没变化就跳过屏幕刷新 */
-	if(IIC_ADDN == last_count)
-	{
-		uint8_t changed = 0;
-		for(i = 0; i < IIC_ADDN; i++)
-		{
-			if(IIC_ADDT[i] != last_addr[i])
-			{
-				changed = 1;
-				break;
-			}
-		}
-		if(!changed)
-		{
-			delay_ms(3000);
-			return;
-		}
-	}
-
-	/* 记录本次结果 */
-	last_count = IIC_ADDN;
-	for(i = 0; i < IIC_ADDN; i++)
-		last_addr[i] = IIC_ADDT[i];
-
-	/* 只有结果变化时才清屏重绘 */
-	LCD_Clear(BLACK);
-
-	/* 标题 - 青色 */
-	LCD_ShowString(24, 4, "I2C Scanner", CYAN, BLACK, 32);
-
-	/* 分隔线 - 灰色 */
-	LCD_ShowString(0, 36, "------------------------", GRAY, BLACK, 16);
-
-	/* 扫描结果 - 绿色 */
-	sprintf(buf, "Found: %d device(s)", IIC_ADDN);
-	LCD_ShowString(0, 52, buf, GREEN, BLACK, 24);
-
-	/* 分隔线 */
-	LCD_ShowString(0, 78, "------------------------", GRAY, BLACK, 16);
-
-	if(IIC_ADDN == 0)
-	{
-		LCD_ShowString(24, 110, "No Device", RED, BLACK, 32);
-		LCD_ShowString(20, 150, "Check connection", YELLOW, BLACK, 16);
-	}
-	else
-	{
-		for(i = 0; i < IIC_ADDN && i < 10; i++)
-		{
-			row = i;
-
-			if(IIC_ADDT[i] < 0x20)
-				addr_color = YELLOW;
-			else if(IIC_ADDT[i] < 0x50)
-				addr_color = GREEN;
-			else if(IIC_ADDT[i] < 0x78)
-				addr_color = CYAN;
-			else
-				addr_color = RED;
-
-			sprintf(buf, "0x%02X", IIC_ADDT[i]);
-			LCD_ShowString(4, 94 + row * 22, buf, addr_color, BLACK, 16);
-
-			const char *name = I2C_Get_Device_Name(IIC_ADDT[i]);
-			if(name[0] != '\0')
-				LCD_ShowString(52, 94 + row * 22, name, WHITE, BLACK, 16);
-			else
-				LCD_ShowString(52, 94 + row * 22, "Unknown", GRAY, BLACK, 16);
-		}
-	}
-	/* 等待间隔，避免反复扫描 */
-	delay_ms(1000);
+uint8_t cb_bl(uint8_t arg, uint8_t is_write) {
+	if(is_write) Backlight_Set(arg);
+	return Backlight_Get();
 }
 
+uint8_t cb_ps(uint8_t arg, uint8_t is_write) {
+	if(is_write) state = (PState)(arg);
+	return (uint8_t)state;
+}
 
+uint8_t cb_gif(uint8_t arg, uint8_t is_write) {
+	if(is_write) {
+		switch(arg) {
+			case GIF_CMD_SINGLE: GIF_Pack_SetMode(GIF_MODE_SINGLE); request_notify(STR_SINGLE); break;
+			case GIF_CMD_PACK:   GIF_Pack_SetMode(GIF_MODE_PACK);   request_notify(STR_PACK);   break;
+			case GIF_CMD_NEXT:   GIF_Pack_Next();                   request_notify(STR_NEXT);   break;
+			case GIF_CMD_PREV:   GIF_Pack_Prev();                   request_notify(STR_PREV);   break;
+		}
+	}
+	return GIF_Pack_GetMode();
+}
 
-/* 全屏动画演示入口 (定义在 animation_demo.c) */
-extern void Animation_Demo(void);
-
+void show_title(uint8_t idx){
+	screen_dirty=1;
+	LCD_ShowString(0, 40, STRING_TABLE[STR_BORDER], GRAY, BLACK, 16);
+	LCD_ShowString(0, 100, STRING_TABLE[idx], RED, BLACK, 32);
+	LCD_ShowString(0, 180, STRING_TABLE[STR_BORDER], GRAY, BLACK, 16);
+}
+void flashmode_enter(){
+	NorFlash_25Q_ReleaseBus();
+	show_title(STR_DOWNLOAD);
+}
 
 int main(void)
 {
-	/*初始化*/
 	RCU_Init();
 	systick_config();
+
 	Hardware_SPI0_Init();
 	Hardware_SPI1_Init();
-	Software_IIC_Init();
 	NorFlash_25Q_Init();
-	NorFlash_25Q_Read_Buffer(62255,TEST_Data1,1024);
 	TFT_LCD_Init();
-	/*初始化*/
-	
-	LCD_Display_Color(0,0,240,240,BLACK); //清屏
+	Backlight_Init();
+	// 7bit i2c从机地址0x11，虚拟出16个寄存器供上位机和我们交互
+	HW_I2C0_Slave_Init();
+
+	I2C_Cmd_Register(0xA, cb_bl); // i2c读写寄存器0xA可以控制背光强度0-ff
+	I2C_Cmd_Register(0x1, cb_gif); // 播放模式切换命令，单张/图包循环，上一张下一张
+	I2C_Cmd_Register(0xF, cb_ps);  // 全局状态切换，可以暂停cpu、进入下载模式和恢复播放
+	LCD_Display_Color(0,0,240,240,RED);
+
+	GIF_Pack_Begin(0, 3);
 	while(1)
 	{
-		switch(app_int)
+		
+		switch(state)
 		{
-			case 1: 
-				Animation_Demo();
+			case STATE_RUNNING:
+				if(screen_dirty) { GIF_Pack_Done(); screen_dirty = 0; }
+				GIF_Pack_Tick();
 			break;
-			case 2:	
-				I2C_Scan_Display();
+			case STATE_PAUSED:
+				__WFI();
 			break;
+			case STATE_FLASHING:
+				// 解除本机对spi flash的占用，把cs mosi miso sclk配置成浮空，拉起HOLD和WP#，外部编程器可随意读写flash下载图包
+				flashmode_enter();
+				__WFI();
+				NorFlash_25Q_Init();
+				Hardware_SPI1_Init();
+				GIF_Pack_Begin(0, 3);
+				state=STATE_RUNNING;
+		break;
+			case STATE_NOTIFY_REQUESTED:
+				if(0xFF == notify_pending) goto NOTIFY_DONE;
+				LCD_ShowString(80, 222, STRING_TABLE[notify_pending], WHITE, BLACK, 16);
+				notify_pending = 0xFF;
+NOTIFY_DONE:
+				state=STATE_RUNNING;
+				delay_ms(300);
+		break;
 		}
 	}
 }
-

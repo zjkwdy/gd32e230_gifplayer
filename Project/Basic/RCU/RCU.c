@@ -76,8 +76,8 @@ void RCU_Init(void)
 
     FMC_WS = (FMC_WS & (~FMC_WS_WSCNT)) | WS_WSCNT_2;
     
-    /* AHB = SYSCLK/4 */
-    RCU_CFG0 |= RCU_AHB_CKSYS_DIV4;
+    /* AHB = SYSCLK/1 */
+    RCU_CFG0 |= RCU_AHB_CKSYS_DIV1;
     /* APB2 = AHB */
     RCU_CFG0 |= RCU_APB2_CKAHB_DIV1;
     /* APB1 = AHB */

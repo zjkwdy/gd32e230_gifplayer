@@ -1,0 +1,7 @@
+*
+!libgifdec
+!*.c
+!build_gif2bin.bat
+!README
+!.gitignore
+!pack.bin

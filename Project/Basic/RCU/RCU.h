@@ -1,8 +1,7 @@
 #ifndef RCU_H
 #define RCU_H
 
-#include "main.h"
-
+#include <gd32e23x.h>
 
 void RCU_Init(void);
 

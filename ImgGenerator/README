@@ -1,0 +1,19 @@
+图片格式转换工具，附赠视频中测试用的灵梦动图包文件pack.bin
+
+依赖: 
+    - libgifdec
+        https://github.com/lecram/gifdec
+
+编译命令：
+    gcc -O2 -o gif2bin.exe gif2bin.c libgifdec/gifdec.c -Ilibgifdec
+    gcc -O2 -o makepack.exe makepack.c
+
+使用命令:
+    .\gif2bin.exe .\in.gif out.bin
+    .\makepack.exe pack.bin .\out1.bin .\out2.bin....
+
+生成pack.bin后直接用编程器烧录进norflash0地址即可，这里提供一种办法：
+在gd32程序中拉高WP#和HOLD，将其余引脚配置为悬空，然后直接利用主板预留四线烧录口即可随意读写。
+
+附推荐的gif格式转换命令一条，关闭抖动提升差分压缩效果，适用于各种颜色较少的动漫大头表情包：
+    ffmpeg -i .\input.webm -vf "scale=240:240,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse=dither=none" .\out.gif -y 
