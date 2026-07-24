@@ -218,7 +218,7 @@ static void GIF_Play_Diff(void)
 	uint8_t pb = 0;										/* 本批位图缓冲面 */
 	uint8_t *ccur = GB.d.colors;						/* 本批颜色区 */
 	uint8_t *cnext = GB.d.colors;
-	uint8_t cur_in_base, next_in_base = 0;				// 帧颜色区大于1200字节时无法乒乓，整体读入
+	uint8_t cur_in_base, next_in_base = 0;				// 帧颜色区大于GIF_COLOR_HALF字节时无法乒乓，整体读入的标志
 
 	/* 起步装填: 位图0+颜色0+异步位图1 */
 	NorFlash_25Q_Read_Buffer(GIF_Cursor, (uint8_t *)GB.d.bits[0], GIF_BITS_BYTES);
@@ -254,7 +254,7 @@ static void GIF_Play_Diff(void)
 			NorFlash_25Q_Read_Wait();					// 等下一批位图到位，也就是等上一批最后的“下下批位图”取完
 			next_need = GIF_Chunk_Popcount(GB.d.bits[pb ^ 1]);
 			if(next_need && (next_need <= GIF_COLOR_HALF) && !cur_in_base)
-			{	// 下一批diff小于50%,可以塞进颜色乒乓半区，在这里启动异步读取，和本批次上屏流程并行
+			{	// 下一批diff像素少于等于GIF_COLOR_HALF,可以塞进颜色乒乓半区，在这里启动异步读取，和本批次上屏流程并行
 				cnext = (ccur == GB.d.colors) ? (GB.d.colors + GIF_COLOR_HALF) : GB.d.colors;
 				NorFlash_25Q_Read_Async(colors_cursor, cnext, next_need);
 				colors_cursor += next_need;
@@ -307,7 +307,7 @@ void GIF_Play_Frame(void)
 		GIF_Frame_Idx = 0;
 		GIF_Cursor = GIF_Base + GIF_DATA_OFFSET;
 	}
-	// delay_ms(GIF_Delay);
+	// delay_ms(GIF_Delay); 渲染一帧就耗时差不多了，还delay个p。
 }
 
 void GIF_Play(uint32_t flash_addr, uint16_t loops)
