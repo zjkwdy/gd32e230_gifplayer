@@ -125,7 +125,7 @@ GD32E230/
 
 ## 原理图
 
-![](https://cloudflareimg.cdn.sn/i/69e5e7b3b57d6_1776674739.png)
+![](https://cloudflarecnimg.scdn.io/i/6b13783f0a947_1796438079.webp)
 
 ## 项目状态和已知问题
 
